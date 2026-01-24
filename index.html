@@ -41,12 +41,13 @@
             background: #007acc;
             border-color: #007acc;
         }
-        .token-box, .decrypt-box {
+        .token-box, .encrypt-box, .decrypt-box {
             display: flex;
             gap: 10px;
             align-items: center;
         }
-        #token-input, #encrypted-token, #decrypt-password {
+        #token-input, #encrypted-token, #decrypt-password, 
+        #encrypt-token, #encrypt-password, #encrypt-result {
             flex: 1;
             padding: 12px;
             border: 1px solid #444;
@@ -55,7 +56,13 @@
             border-radius: 4px;
             font-size: 16px;
         }
-        .save-btn, .decrypt-btn {
+        #encrypt-result {
+            cursor: pointer;
+        }
+        #encrypt-result:hover {
+            border-color: #007acc;
+        }
+        .save-btn, .decrypt-btn, .encrypt-btn, .copy-btn {
             padding: 12px 20px;
             background: #007acc;
             color: white;
@@ -63,6 +70,9 @@
             border-radius: 4px;
             cursor: pointer;
             font-size: 16px;
+        }
+        .copy-btn {
+            background: #00c853;
         }
         .btn-group {
             display: grid;
@@ -102,6 +112,11 @@
             color: #999;
             text-align: right;
         }
+        .crypto-title {
+            font-size: 14px;
+            color: #999;
+            margin-bottom: 8px;
+        }
         @media (max-width: 600px) {
             .btn-group {
                 grid-template-columns: 1fr;
@@ -110,7 +125,7 @@
                 padding: 25px 10px;
                 font-size: 20px;
             }
-            .token-box, .decrypt-box {
+            .token-box, .encrypt-box, .decrypt-box {
                 flex-direction: column;
                 align-items: stretch;
             }
@@ -128,11 +143,28 @@
             <button class="lang-btn" data-lang="jp">日本語</button>
         </div>
 
+        <!-- AES加密区域 -->
+        <div>
+            <div class="crypto-title" data-lang-key="encryptTitle">Token加密</div>
+            <div class="encrypt-box">
+                <input type="text" id="encrypt-token" placeholder="原始Token">
+                <input type="password" id="encrypt-password" placeholder="加密密码">
+                <button class="encrypt-btn" id="encrypt-btn">加密Token</button>
+            </div>
+            <div class="encrypt-box" style="margin-top: 10px;">
+                <input type="text" id="encrypt-result" placeholder="加密结果（点击复制）" readonly>
+                <button class="copy-btn" id="copy-btn">复制结果</button>
+            </div>
+        </div>
+
         <!-- AES解密区域 -->
-        <div class="decrypt-box">
-            <input type="text" id="encrypted-token" placeholder="加密的Token" value="000">
-            <input type="password" id="decrypt-password" placeholder="解密密码">
-            <button class="decrypt-btn" id="decrypt-btn">解密Token</button>
+        <div>
+            <div class="crypto-title" data-lang-key="decryptTitle">Token解密</div>
+            <div class="decrypt-box">
+                <input type="text" id="encrypted-token" placeholder="加密的Token" value="000">
+                <input type="password" id="decrypt-password" placeholder="解密密码">
+                <button class="decrypt-btn" id="decrypt-btn">解密Token</button>
+            </div>
         </div>
 
         <!-- Token输入 -->
@@ -170,6 +202,13 @@
                 encryptedToken: '加密的Token',
                 decryptPassword: '解密密码',
                 decryptBtn: '解密Token',
+                encryptToken: '原始Token',
+                encryptPassword: '加密密码',
+                encryptBtn: '加密Token',
+                encryptResult: '加密结果（点击复制）',
+                copyBtn: '复制结果',
+                encryptTitle: 'Token加密',
+                decryptTitle: 'Token解密',
                 on: '开机',
                 off: '关机',
                 reset: '重启',
@@ -188,7 +227,13 @@
                 decryptSuccess: '解密成功，Token已自动填入并保存',
                 decryptFail: '解密失败，请检查密码或加密字符串',
                 emptyEncrypted: '请输入加密的Token',
-                emptyPassword: '请输入解密密码'
+                emptyPassword: '请输入解密密码',
+                encryptSuccess: '加密成功，结果已生成',
+                encryptFail: '加密失败，请检查输入内容',
+                emptyEncryptToken: '请输入原始Token',
+                emptyEncryptPassword: '请输入加密密码',
+                copySuccess: '复制成功',
+                copyFail: '复制失败，请手动复制'
             },
             en: {
                 placeholder: 'Please enter Token',
@@ -196,6 +241,13 @@
                 encryptedToken: 'Encrypted Token',
                 decryptPassword: 'Decryption Password',
                 decryptBtn: 'Decrypt Token',
+                encryptToken: 'Original Token',
+                encryptPassword: 'Encryption Password',
+                encryptBtn: 'Encrypt Token',
+                encryptResult: 'Encryption Result (Click to Copy)',
+                copyBtn: 'Copy Result',
+                encryptTitle: 'Token Encryption',
+                decryptTitle: 'Token Decryption',
                 on: 'Power On',
                 off: 'Power Off',
                 reset: 'Restart',
@@ -214,7 +266,13 @@
                 decryptSuccess: 'Decryption successful, Token auto-filled and saved',
                 decryptFail: 'Decryption failed, check password or encrypted string',
                 emptyEncrypted: 'Please enter encrypted Token',
-                emptyPassword: 'Please enter decryption password'
+                emptyPassword: 'Please enter decryption password',
+                encryptSuccess: 'Encryption successful, result generated',
+                encryptFail: 'Encryption failed, check input content',
+                emptyEncryptToken: 'Please enter original Token',
+                emptyEncryptPassword: 'Please enter encryption password',
+                copySuccess: 'Copy successful',
+                copyFail: 'Copy failed, please copy manually'
             },
             jp: {
                 placeholder: 'Tokenを入力してください',
@@ -222,6 +280,13 @@
                 encryptedToken: '暗号化されたToken',
                 decryptPassword: '復号パスワード',
                 decryptBtn: 'Tokenを復号',
+                encryptToken: 'オリジナルToken',
+                encryptPassword: '暗号化パスワード',
+                encryptBtn: 'Tokenを暗号化',
+                encryptResult: '暗号化結果（クリックしてコピー）',
+                copyBtn: '結果をコピー',
+                encryptTitle: 'Token暗号化',
+                decryptTitle: 'Token復号',
                 on: '電源オン',
                 off: '電源オフ',
                 reset: '再起動',
@@ -240,7 +305,13 @@
                 decryptSuccess: '復号に成功しました、Tokenは自動的に入力され保存されました',
                 decryptFail: '復号に失敗しました、パスワードまたは暗号化文字列の確認してください',
                 emptyEncrypted: '暗号化されたTokenを入力してください',
-                emptyPassword: '復号パスワードを入力してください'
+                emptyPassword: '復号パスワードを入力してください',
+                encryptSuccess: '暗号化に成功しました、結果が生成されました',
+                encryptFail: '暗号化に失敗しました、入力内容を確認してください',
+                emptyEncryptToken: 'オリジナルTokenを入力してください',
+                emptyEncryptPassword: '暗号化パスワードを入力してください',
+                copySuccess: 'コピーに成功しました',
+                copyFail: 'コピーに失敗しました、手動でコピーしてください'
             }
         };
 
@@ -257,7 +328,13 @@
         const refreshInfo = document.getElementById('refresh-info');
         const langBtns = document.querySelectorAll('.lang-btn');
         const controlBtns = document.querySelectorAll('.control-btn');
-        // 新增解密相关元素
+        // 加密相关元素
+        const encryptTokenInput = document.getElementById('encrypt-token');
+        const encryptPasswordInput = document.getElementById('encrypt-password');
+        const encryptBtn = document.getElementById('encrypt-btn');
+        const encryptResultInput = document.getElementById('encrypt-result');
+        const copyBtn = document.getElementById('copy-btn');
+        // 解密相关元素
         const encryptedTokenInput = document.getElementById('encrypted-token');
         const decryptPasswordInput = document.getElementById('decrypt-password');
         const decryptBtn = document.getElementById('decrypt-btn');
@@ -279,17 +356,27 @@
         // 更新语言UI
         function updateLangUI() {
             const lang = langMap[currentLang];
+            // 更新通用文本
             tokenInput.placeholder = lang.placeholder;
             saveTokenBtn.textContent = lang.saveToken;
+            // 更新加密区域语言
+            encryptTokenInput.placeholder = lang.encryptToken;
+            encryptPasswordInput.placeholder = lang.encryptPassword;
+            encryptBtn.textContent = lang.encryptBtn;
+            encryptResultInput.placeholder = lang.encryptResult;
+            copyBtn.textContent = lang.copyBtn;
+            document.querySelector('[data-lang-key="encryptTitle"]').textContent = lang.encryptTitle;
             // 更新解密区域语言
             encryptedTokenInput.placeholder = lang.encryptedToken;
             decryptPasswordInput.placeholder = lang.decryptPassword;
             decryptBtn.textContent = lang.decryptBtn;
+            document.querySelector('[data-lang-key="decryptTitle"]').textContent = lang.decryptTitle;
             // 更新控制按钮语言
             controlBtns.forEach(btn => {
                 const action = btn.dataset.action;
                 btn.textContent = lang[action];
             });
+            // 更新状态区域
             refreshInfo.textContent = lang.autoRefresh + '--';
             if (statusDisplay.textContent.includes('等待查询设备状态') || 
                 statusDisplay.textContent.includes('Waiting to check device status') ||
@@ -298,23 +385,57 @@
             }
         }
 
+        // AES加密函数（与解密使用相同的配置）
+        function aesEncrypt(plainText, password) {
+            try {
+                // 使用和解密一致的配置，确保加密解密互通
+                const key = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password).toString());
+                const iv = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password + 'iv').toString().substr(0, 16));
+                
+                const encrypt = CryptoJS.AES.encrypt(plainText, key, {
+                    iv: iv,
+                    mode: CryptoJS.mode.CBC,
+                    padding: CryptoJS.pad.Pkcs7
+                });
+                return encrypt.toString();
+            } catch (e) {
+                console.error('加密失败:', e);
+                return null;
+            }
+        }
+
         // AES解密函数
         function aesDecrypt(encryptedStr, password) {
             try {
-                // 使用CryptoJS进行AES解密（CBC模式，PKCS7填充）
-                // 这里采用通用的AES解密配置，你可以根据实际加密方式调整
                 const key = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password).toString());
                 const iv = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password + 'iv').toString().substr(0, 16));
                 
                 const decrypt = CryptoJS.AES.decrypt(encryptedStr, key, {
                     iv: iv,
-                    mode: CryptoJS.mode.ECB,
+                    mode: CryptoJS.mode.CBC,
                     padding: CryptoJS.pad.Pkcs7
                 });
                 return CryptoJS.enc.Utf8.stringify(decrypt).toString();
             } catch (e) {
                 console.error('解密失败:', e);
                 return null;
+            }
+        }
+
+        // 复制文本到剪贴板
+        function copyToClipboard(text) {
+            try {
+                navigator.clipboard.writeText(text);
+                return true;
+            } catch (e) {
+                // 降级方案
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                return true;
             }
         }
 
@@ -337,6 +458,56 @@
                     token = newToken;
                     localStorage.setItem('deviceToken', token);
                     showStatus(langMap[currentLang].tokenSaved, 'success');
+                }
+            });
+
+            // 加密Token按钮点击
+            encryptBtn.addEventListener('click', () => {
+                const plainToken = encryptTokenInput.value.trim();
+                const password = encryptPasswordInput.value.trim();
+                const lang = langMap[currentLang];
+
+                // 验证输入
+                if (!plainToken) {
+                    showStatus(lang.emptyEncryptToken, 'fail');
+                    return;
+                }
+                if (!password) {
+                    showStatus(lang.emptyEncryptPassword, 'fail');
+                    return;
+                }
+
+                // 执行加密
+                const encryptedToken = aesEncrypt(plainToken, password);
+                if (encryptedToken) {
+                    encryptResultInput.value = encryptedToken;
+                    showStatus(lang.encryptSuccess, 'success');
+                    // 清空密码输入框
+                    encryptPasswordInput.value = '';
+                } else {
+                    showStatus(lang.encryptFail, 'fail');
+                }
+            });
+
+            // 复制加密结果
+            copyBtn.addEventListener('click', () => {
+                const result = encryptResultInput.value.trim();
+                const lang = langMap[currentLang];
+                if (!result) {
+                    showStatus(lang.emptyEncryptToken, 'fail');
+                    return;
+                }
+                const success = copyToClipboard(result);
+                showStatus(success ? lang.copySuccess : lang.copyFail, success ? 'success' : 'fail');
+            });
+
+            // 点击加密结果框也能复制
+            encryptResultInput.addEventListener('click', () => {
+                const result = encryptResultInput.value.trim();
+                const lang = langMap[currentLang];
+                if (result) {
+                    const success = copyToClipboard(result);
+                    showStatus(success ? lang.copySuccess : lang.copyFail, success ? 'success' : 'fail');
                 }
             });
 
@@ -397,7 +568,7 @@
                                 // 状态查询单独处理
                                 if (result.status === 0) {
                                     const data = result.data;
-                                    const statusText = `${langMap[currentLang][data.online ? 'online' : 'offline']} | ${langMap[currentLang][data.power]} `;
+                                    const statusText = `${langMap[currentLang][data.online ? 'online' : 'offline']} | ${langMap[currentLang][data.power === 'on' ? 'powerOn' : 'powerOff']} `;
                                     showStatus(statusText, 'success');
                                 } else {
                                     showStatus(langMap[currentLang].fail, 'fail');
@@ -442,7 +613,7 @@
             sendRequest('status').then(result => {
                 if (result.status === 0) {
                     const data = result.data;
-                    const statusText = `${langMap[currentLang][data.online ? 'online' : 'offline']} | ${langMap[currentLang][data.power]} `;
+                    const statusText = `${langMap[currentLang][data.online ? 'online' : 'offline']} | ${langMap[currentLang][data.power === 'on' ? 'powerOn' : 'powerOff']} `;
                     showStatus(statusText, 'success');
                 } else {
                     showStatus(langMap[currentLang].fail, 'fail');
