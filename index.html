@@ -367,7 +367,9 @@
 
         // 全局变量
         let currentLang = 'zh';
-        let token = localStorage.getItem('deviceToken') || '1145141919810';
+        //let token = localStorage.getItem('deviceToken') || '1145141919810';
+        let token=''
+
         const refreshInterval = 30000; // 30秒自动刷新
         let refreshTimer = null;
         let isDirectApi = false; // 新增：直连API开关状态，默认关闭
@@ -394,6 +396,9 @@
         const switchText = document.getElementById('switch-text');
 
         encryptedTokenInput.value = "d/S7oa48Gyl/WJAJkCILvfdobniEl5OwZ/TKbx4+lzrj+xi2xl2x1R/RG/MvHRXubeefCg19IYkGjM2SC6eCFyNP7d1juJXEBanfDPTHBi9LwtSbxI6/nzbn28c2cLm8Nu+zmj9C8qJaWnOzqLCJViRYNWVJvQdAW8NcEvwfM2I="
+        //加密token后放上去。自己改
+        //自动保存token的我给全注释掉了，有点危险。
+        
         // 初始化
         function init() {
             // 设置初始Token
