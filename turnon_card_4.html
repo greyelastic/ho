@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>开机卡控制中心</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        body {
+            background: #1e1e1e;
+            color: #fff;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .lang-switch {
+            text-align: right;
+            margin-bottom: 20px;
+        }
+        .lang-btn {
+            background: #333;
+            color: #fff;
+            border: none;
+            padding: 8px 15px;
+            margin: 0 5px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .lang-btn.active {
+            background: #007acc;
+        }
+        .token-section {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        #token-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px;
+            border: 1px solid #444;
+            background: #2d2d2d;
+            color: #fff;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .btn {
+            padding: 15px 25px;
+            font-size: 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 10px 5px;
+            min-width: 120px;
+            transition: background 0.2s;
+        }
+        .save-btn {
+            background: #007acc;
+            color: #fff;
+        }
+        .control-btn {
+            background: #2d2d2d;
+            color: #fff;
+            border: 1px solid #444;
+        }
+        .control-btn:hover {
+            background: #3d3d3d;
+        }
+        .control-btn:active {
+            background: #007acc;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .response-box {
+            width: 100%;
+            height: 200px;
+            background: #2d2d2d;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 15px;
+            color: #a0e0a0;
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        .status-info {
+            text-align: center;
+            margin: 15px 0;
+            color: #ccc;
+        }
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 999;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+        @media (max-width: 600px) {
+            .btn {
+                width: 100%;
+                margin: 8px 0;
+            }
+            .lang-switch {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 语言切换 -->
+        <div class="lang-switch">
+            <button class="lang-btn active" data-lang="zh">中文</button>
+            <button class="lang-btn" data-lang="en">English</button>
+            <button class="lang-btn" data-lang="jp">日本語</button>
+        </div>
+
+        <!-- Token输入 -->
+        <div class="token-section">
+            <input type="text" id="token-input" placeholder="请输入Token" value="1145141919810">
+            <button class="btn save-btn" id="save-token">保存Token</button>
+        </div>
+
+        <!-- 状态信息 -->
+        <div class="status-info" id="status-info">自动刷新中... (30秒/次)</div>
+
+        <!-- 控制按钮 -->
+        <div class="btn-group">
+            <button class="btn control-btn" data-action="on">开机</button>
+            <button class="btn control-btn" data-action="off">关机</button>
+            <button class="btn control-btn" data-action="reset">重启</button>
+            <button class="btn control-btn" data-action="off_force">强制关机</button>
+            <button class="btn control-btn" data-action="status">状态查询</button>
+        </div>
+
+        <!-- 响应数据展示 -->
+        <div class="response-box" id="response-box">等待操作...</div>
+    </div>
+
+    <!-- 提示框 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 语言包
+        const lang = {
+            zh: {
+                saveToken: '保存Token',
+                powerOn: '开机',
+                powerOff: '关机',
+                restart: '重启',
+                forceOff: '强制关机',
+                queryStatus: '状态查询',
+                autoRefresh: '自动刷新中... (30秒/次)',
+                tokenPlaceholder: '请输入Token',
+                saved: 'Token已保存',
+                loading: '请求中...',
+                networkError: '网络请求失败（请检查CORS代理或网络）'
+            },
+            en: {
+                saveToken: 'Save Token',
+                powerOn: 'Power On',
+                powerOff: 'Power Off',
+                restart: 'Restart',
+                forceOff: 'Force Off',
+                queryStatus: 'Query Status',
+                autoRefresh: 'Auto refresh... (30s/once)',
+                tokenPlaceholder: 'Enter Token',
+                saved: 'Token saved',
+                loading: 'Requesting...',
+                networkError: 'Network request failed (check CORS proxy or network)'
+            },
+            jp: {
+                saveToken: 'トークンを保存',
+                powerOn: '電源を入れる',
+                powerOff: '電源を切る',
+                restart: '再起動',
+                forceOff: '強制終了',
+                queryStatus: 'ステータスを照会',
+                autoRefresh: '自動更新中... (30秒/回)',
+                tokenPlaceholder: 'トークンを入力してください',
+                saved: 'トークンが保存されました',
+                loading: 'リクエスト中...',
+                networkError: 'ネットワークリクエストに失敗しました（CORSプロキシまたはネットワークを確認してください）'
+            }
+        };
+
+        // 元素获取
+        const tokenInput = document.getElementById('token-input');
+        const saveTokenBtn = document.getElementById('save-token');
+        const responseBox = document.getElementById('response-box');
+        const statusInfo = document.getElementById('status-info');
+        const langBtns = document.querySelectorAll('.lang-btn');
+        const controlBtns = document.querySelectorAll('.control-btn');
+        const toast = document.getElementById('toast');
+        let currentLang = 'zh';
+        let refreshTimer = null;
+
+        // CORS代理地址（公共免费代理，稳定可用）
+        const CORS_PROXY = 'https://corsproxy.io/?';
+
+        // 初始化语言
+        function initLang(langCode) {
+            currentLang = langCode;
+            saveTokenBtn.textContent = lang[langCode].saveToken;
+            statusInfo.textContent = lang[langCode].autoRefresh;
+            tokenInput.placeholder = lang[langCode].tokenPlaceholder;
+            controlBtns.forEach(btn => {
+                const action = btn.dataset.action;
+                switch(action) {
+                    case 'on': btn.textContent = lang[langCode].powerOn; break;
+                    case 'off': btn.textContent = lang[langCode].powerOff; break;
+                    case 'reset': btn.textContent = lang[langCode].restart; break;
+                    case 'off_force': btn.textContent = lang[langCode].forceOff; break;
+                    case 'status': btn.textContent = lang[langCode].queryStatus; break;
+                }
+            });
+            langBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === langCode);
+            });
+        }
+
+        // 显示提示框
+        function showToast(text) {
+            toast.textContent = text;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // 格式化展示API原始响应内容
+        function showApiResponse(data) {
+            responseBox.textContent = JSON.stringify(data, null, 2);
+        }
+
+        // 发送API请求 - 带CORS代理
+        async function sendRequest(action) {
+            const token = tokenInput.value.trim();
+            if (!token) {
+                showApiResponse({status: 2, msg: "参数错误"});
+                return;
+            }
+            
+            responseBox.textContent = lang[currentLang].loading;
+            // 构建原始API地址
+            const rawApiUrl = `https://open.iot.vlinkc.com/device/control?action=${action}&token=${token}`;
+            // 通过CORS代理转发请求
+            const proxyUrl = CORS_PROXY + encodeURIComponent(rawApiUrl);
+            
+            try {
+                // 重启逻辑：先强制关机再开机
+                if (action === 'reset') {
+                    await fetchAndShow('off_force');
+                    setTimeout(async () => {
+                        await fetchAndShow('on');
+                    }, 3000);
+                    return;
+                }
+
+                await fetchAndShow(action);
+            } catch (err) {
+                // 仅展示真实错误信息，不自定义JSON结构
+                showApiResponse({
+                    status: 1, 
+                    msg: lang[currentLang].networkError,
+                    detail: err.message
+                });
+            }
+        }
+
+        // 带CORS代理的API请求函数
+        async function fetchAndShow(action) {
+            const token = tokenInput.value.trim();
+            const rawApiUrl = `https://open.iot.vlinkc.com/device/control?action=${action}&token=${token}`;
+            const proxyUrl = CORS_PROXY + encodeURIComponent(rawApiUrl);
+            
+            // 发送带代理的请求
+            const response = await fetch(proxyUrl);
+            const rawText = await response.text();
+            
+            try {
+                // 解析API原始返回的JSON
+                const data = JSON.parse(rawText);
+                showApiResponse(data);
+            } catch {
+                // 非JSON响应原样展示（和浏览器直接访问一致）
+                showApiResponse({
+                    status: response.status,
+                    msg: "API返回非JSON格式",
+                    raw_response: rawText
+                });
+            }
+        }
+
+        // 自动刷新状态
+        function startAutoRefresh() {
+            if (refreshTimer) clearInterval(refreshTimer);
+            refreshTimer = setInterval(() => {
+                sendRequest('status');
+            }, 30000);
+        }
+
+        // 事件绑定
+        langBtns.forEach(btn => {
+            btn.addEventListener('click', () => initLang(btn.dataset.lang));
+        });
+
+        saveTokenBtn.addEventListener('click', () => {
+            localStorage.setItem('device_token', tokenInput.value);
+            showToast(lang[currentLang].saved);
+        });
+
+        controlBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                sendRequest(btn.dataset.action);
+            });
+        });
+
+        // 初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedToken = localStorage.getItem('device_token');
+            if (savedToken) tokenInput.value = savedToken;
+            startAutoRefresh();
+            sendRequest('status');
+        });
+    </script>
+</body>
+</html>
