@@ -41,12 +41,12 @@
             background: #007acc;
             border-color: #007acc;
         }
-        .token-box {
+        .token-box, .decrypt-box {
             display: flex;
             gap: 10px;
             align-items: center;
         }
-        #token-input {
+        #token-input, #encrypted-token, #decrypt-password {
             flex: 1;
             padding: 12px;
             border: 1px solid #444;
@@ -55,7 +55,7 @@
             border-radius: 4px;
             font-size: 16px;
         }
-        .save-btn {
+        .save-btn, .decrypt-btn {
             padding: 12px 20px;
             background: #007acc;
             color: white;
@@ -110,12 +110,14 @@
                 padding: 25px 10px;
                 font-size: 20px;
             }
-            .token-box {
+            .token-box, .decrypt-box {
                 flex-direction: column;
                 align-items: stretch;
             }
         }
     </style>
+    <!-- 引入AES加密解密库 -->
+    <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.min.js"></script>
 </head>
 <body>
     <div class="container">
@@ -124,6 +126,13 @@
             <button class="lang-btn active" data-lang="zh">中文</button>
             <button class="lang-btn" data-lang="en">English</button>
             <button class="lang-btn" data-lang="jp">日本語</button>
+        </div>
+
+        <!-- AES解密区域 -->
+        <div class="decrypt-box">
+            <input type="text" id="encrypted-token" placeholder="加密的Token" value="000">
+            <input type="password" id="decrypt-password" placeholder="解密密码">
+            <button class="decrypt-btn" id="decrypt-btn">解密Token</button>
         </div>
 
         <!-- Token输入 -->
@@ -158,6 +167,9 @@
             zh: {
                 placeholder: '请输入Token',
                 saveToken: '保存Token',
+                encryptedToken: '加密的Token',
+                decryptPassword: '解密密码',
+                decryptBtn: '解密Token',
                 on: '开机',
                 off: '关机',
                 reset: '重启',
@@ -172,11 +184,18 @@
                 success: '操作成功',
                 fail: '操作失败',
                 tokenSaved: 'Token已保存',
-                noToken: '请先输入并保存Token'
+                noToken: '请先输入并保存Token',
+                decryptSuccess: '解密成功，Token已自动填入并保存',
+                decryptFail: '解密失败，请检查密码或加密字符串',
+                emptyEncrypted: '请输入加密的Token',
+                emptyPassword: '请输入解密密码'
             },
             en: {
                 placeholder: 'Please enter Token',
                 saveToken: 'Save Token',
+                encryptedToken: 'Encrypted Token',
+                decryptPassword: 'Decryption Password',
+                decryptBtn: 'Decrypt Token',
                 on: 'Power On',
                 off: 'Power Off',
                 reset: 'Restart',
@@ -191,11 +210,18 @@
                 success: 'Operation successful',
                 fail: 'Operation failed',
                 tokenSaved: 'Token saved',
-                noToken: 'Please enter and save Token first'
+                noToken: 'Please enter and save Token first',
+                decryptSuccess: 'Decryption successful, Token auto-filled and saved',
+                decryptFail: 'Decryption failed, check password or encrypted string',
+                emptyEncrypted: 'Please enter encrypted Token',
+                emptyPassword: 'Please enter decryption password'
             },
             jp: {
                 placeholder: 'Tokenを入力してください',
                 saveToken: 'Tokenを保存',
+                encryptedToken: '暗号化されたToken',
+                decryptPassword: '復号パスワード',
+                decryptBtn: 'Tokenを復号',
                 on: '電源オン',
                 off: '電源オフ',
                 reset: '再起動',
@@ -210,7 +236,11 @@
                 success: '操作に成功しました',
                 fail: '操作に失敗しました',
                 tokenSaved: 'Tokenが保存されました',
-                noToken: 'まずTokenを入力して保存してください'
+                noToken: 'まずTokenを入力して保存してください',
+                decryptSuccess: '復号に成功しました、Tokenは自動的に入力され保存されました',
+                decryptFail: '復号に失敗しました、パスワードまたは暗号化文字列の確認してください',
+                emptyEncrypted: '暗号化されたTokenを入力してください',
+                emptyPassword: '復号パスワードを入力してください'
             }
         };
 
@@ -227,6 +257,10 @@
         const refreshInfo = document.getElementById('refresh-info');
         const langBtns = document.querySelectorAll('.lang-btn');
         const controlBtns = document.querySelectorAll('.control-btn');
+        // 新增解密相关元素
+        const encryptedTokenInput = document.getElementById('encrypted-token');
+        const decryptPasswordInput = document.getElementById('decrypt-password');
+        const decryptBtn = document.getElementById('decrypt-btn');
 
         // 初始化
         function init() {
@@ -247,15 +281,40 @@
             const lang = langMap[currentLang];
             tokenInput.placeholder = lang.placeholder;
             saveTokenBtn.textContent = lang.saveToken;
+            // 更新解密区域语言
+            encryptedTokenInput.placeholder = lang.encryptedToken;
+            decryptPasswordInput.placeholder = lang.decryptPassword;
+            decryptBtn.textContent = lang.decryptBtn;
+            // 更新控制按钮语言
             controlBtns.forEach(btn => {
                 const action = btn.dataset.action;
                 btn.textContent = lang[action];
             });
             refreshInfo.textContent = lang.autoRefresh + '--';
-            if (statusDisplay.textContent === '等待查询设备状态...' || 
-                statusDisplay.textContent === 'Waiting to check device status...' ||
-                statusDisplay.textContent === 'デバイスステータスの確認を待っています...') {
+            if (statusDisplay.textContent.includes('等待查询设备状态') || 
+                statusDisplay.textContent.includes('Waiting to check device status') ||
+                statusDisplay.textContent.includes('デバイスステータスの確認を待っています')) {
                 statusDisplay.textContent = lang.initialStatus;
+            }
+        }
+
+        // AES解密函数
+        function aesDecrypt(encryptedStr, password) {
+            try {
+                // 使用CryptoJS进行AES解密（CBC模式，PKCS7填充）
+                // 这里采用通用的AES解密配置，你可以根据实际加密方式调整
+                const key = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password).toString());
+                const iv = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password + 'iv').toString().substr(0, 16));
+                
+                const decrypt = CryptoJS.AES.decrypt(encryptedStr, key, {
+                    iv: iv,
+                    mode: CryptoJS.mode.ECB,
+                    padding: CryptoJS.pad.Pkcs7
+                });
+                return CryptoJS.enc.Utf8.stringify(decrypt).toString();
+            } catch (e) {
+                console.error('解密失败:', e);
+                return null;
             }
         }
 
@@ -278,6 +337,37 @@
                     token = newToken;
                     localStorage.setItem('deviceToken', token);
                     showStatus(langMap[currentLang].tokenSaved, 'success');
+                }
+            });
+
+            // 解密Token按钮点击
+            decryptBtn.addEventListener('click', () => {
+                const encryptedStr = encryptedTokenInput.value.trim();
+                const password = decryptPasswordInput.value.trim();
+                const lang = langMap[currentLang];
+
+                // 验证输入
+                if (!encryptedStr || encryptedStr === '000') {
+                    showStatus(lang.emptyEncrypted, 'fail');
+                    return;
+                }
+                if (!password) {
+                    showStatus(lang.emptyPassword, 'fail');
+                    return;
+                }
+
+                // 执行解密
+                const decryptedToken = aesDecrypt(encryptedStr, password);
+                if (decryptedToken) {
+                    // 解密成功，自动填入并保存
+                    tokenInput.value = decryptedToken;
+                    token = decryptedToken;
+                    localStorage.setItem('deviceToken', token);
+                    showStatus(lang.decryptSuccess, 'success');
+                    // 清空密码输入框
+                    decryptPasswordInput.value = '';
+                } else {
+                    showStatus(lang.decryptFail, 'fail');
                 }
             });
 
