@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>开机卡控制中心</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Consolas', 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            background: #1e1e1e;
+            color: #e0e0e0;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .lang-switch {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        .lang-btn {
+            padding: 8px 12px;
+            border: 1px solid #444;
+            background: #2d2d2d;
+            color: #e0e0e0;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .lang-btn.active {
+            background: #007acc;
+            border-color: #007acc;
+        }
+        .token-box {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        #token-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #444;
+            background: #2d2d2d;
+            color: #e0e0e0;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .save-btn {
+            padding: 12px 20px;
+            background: #007acc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        .control-btn {
+            padding: 20px 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+        .on { background: #00c853; color: white; }
+        .off { background: #ff3d00; color: white; }
+        .reset { background: #ffab00; color: white; }
+        .force-off { background: #d50000; color: white; }
+        .status { background: #6200ea; color: white; }
+        .control-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        .status-display {
+            padding: 15px;
+            background: #2d2d2d;
+            border-radius: 6px;
+            border-left: 4px solid #007acc;
+            font-size: 16px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+        }
+        .refresh-info {
+            font-size: 14px;
+            color: #999;
+            text-align: right;
+        }
+        @media (max-width: 600px) {
+            .btn-group {
+                grid-template-columns: 1fr;
+            }
+            .control-btn {
+                padding: 25px 10px;
+                font-size: 20px;
+            }
+            .token-box {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 语言切换 -->
+        <div class="lang-switch">
+            <button class="lang-btn active" data-lang="zh">中文</button>
+            <button class="lang-btn" data-lang="en">English</button>
+            <button class="lang-btn" data-lang="jp">日本語</button>
+        </div>
+
+        <!-- Token输入 -->
+        <div class="token-box">
+            <input type="text" id="token-input" placeholder="请输入Token">
+            <button class="save-btn" id="save-token">保存Token</button>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="btn-group">
+            <button class="control-btn on" data-action="on">开机</button>
+            <button class="control-btn off" data-action="off">关机</button>
+            <button class="control-btn reset" data-action="reset">重启</button>
+            <button class="control-btn force-off" data-action="off_force">强制关机</button>
+            <button class="control-btn status" data-action="status">状态查询</button>
+        </div>
+
+        <!-- 状态显示 -->
+        <div class="status-display" id="status-display">
+            等待查询设备状态...
+        </div>
+
+        <!-- 刷新信息 -->
+        <div class="refresh-info" id="refresh-info">
+            自动刷新: 30秒 | 最后刷新: --
+        </div>
+    </div>
+
+    <script>
+        // 语言包
+        const langMap = {
+            zh: {
+                placeholder: '请输入Token',
+                saveToken: '保存Token',
+                on: '开机',
+                off: '关机',
+                reset: '重启',
+                off_force: '强制关机',
+                status: '状态查询',
+                initialStatus: '等待查询设备状态...',
+                autoRefresh: '自动刷新: 30秒 | 最后刷新: ',
+                online: '在线',
+                offline: '离线',
+                powerOn: '开机',
+                powerOff: '关机',
+                success: '操作成功',
+                fail: '操作失败',
+                tokenSaved: 'Token已保存',
+                noToken: '请先输入并保存Token'
+            },
+            en: {
+                placeholder: 'Please enter Token',
+                saveToken: 'Save Token',
+                on: 'Power On',
+                off: 'Power Off',
+                reset: 'Restart',
+                off_force: 'Force Shutdown',
+                status: 'Check Status',
+                initialStatus: 'Waiting to check device status...',
+                autoRefresh: 'Auto refresh: 30s | Last refresh: ',
+                online: 'Online',
+                offline: 'Offline',
+                powerOn: 'Power On',
+                powerOff: 'Power Off',
+                success: 'Operation successful',
+                fail: 'Operation failed',
+                tokenSaved: 'Token saved',
+                noToken: 'Please enter and save Token first'
+            },
+            jp: {
+                placeholder: 'Tokenを入力してください',
+                saveToken: 'Tokenを保存',
+                on: '電源オン',
+                off: '電源オフ',
+                reset: '再起動',
+                off_force: '強制終了',
+                status: 'ステータス確認',
+                initialStatus: 'デバイスステータスの確認を待っています...',
+                autoRefresh: '自動更新: 30秒 | 最終更新: ',
+                online: 'オンライン',
+                offline: 'オフライン',
+                powerOn: '電源オン',
+                powerOff: '電源オフ',
+                success: '操作に成功しました',
+                fail: '操作に失敗しました',
+                tokenSaved: 'Tokenが保存されました',
+                noToken: 'まずTokenを入力して保存してください'
+            }
+        };
+
+        // 全局变量
+        let currentLang = 'zh';
+        let token = localStorage.getItem('deviceToken') || '1145141919810';
+        const refreshInterval = 30000; // 30秒自动刷新
+        let refreshTimer = null;
+
+        // DOM元素
+        const tokenInput = document.getElementById('token-input');
+        const saveTokenBtn = document.getElementById('save-token');
+        const statusDisplay = document.getElementById('status-display');
+        const refreshInfo = document.getElementById('refresh-info');
+        const langBtns = document.querySelectorAll('.lang-btn');
+        const controlBtns = document.querySelectorAll('.control-btn');
+
+        // 初始化
+        function init() {
+            // 设置初始Token
+            tokenInput.value = token;
+            // 初始化语言
+            updateLangUI();
+            // 绑定事件
+            bindEvents();
+            // 立即查询一次状态
+            checkStatus();
+            // 启动自动刷新
+            startAutoRefresh();
+        }
+
+        // 更新语言UI
+        function updateLangUI() {
+            const lang = langMap[currentLang];
+            tokenInput.placeholder = lang.placeholder;
+            saveTokenBtn.textContent = lang.saveToken;
+            controlBtns.forEach(btn => {
+                const action = btn.dataset.action;
+                btn.textContent = lang[action];
+            });
+            refreshInfo.textContent = lang.autoRefresh + '--';
+            if (statusDisplay.textContent === '等待查询设备状态...' || 
+                statusDisplay.textContent === 'Waiting to check device status...' ||
+                statusDisplay.textContent === 'デバイスステータスの確認を待っています...') {
+                statusDisplay.textContent = lang.initialStatus;
+            }
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 语言切换
+            langBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    langBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentLang = btn.dataset.lang;
+                    updateLangUI();
+                });
+            });
+
+            // 保存Token
+            saveTokenBtn.addEventListener('click', () => {
+                const newToken = tokenInput.value.trim();
+                if (newToken) {
+                    token = newToken;
+                    localStorage.setItem('deviceToken', token);
+                    showStatus(langMap[currentLang].tokenSaved, 'success');
+                }
+            });
+
+            // 控制按钮点击
+            controlBtns.forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const action = btn.dataset.action;
+                    if (!token) {
+                        showStatus(langMap[currentLang].noToken, 'fail');
+                        return;
+                    }
+                    
+                    // 禁用按钮防止重复点击
+                    btn.disabled = true;
+                    try {
+                        if (action === 'reset') {
+                            // 重启：先强制关机，延迟3秒再开机
+                            await sendRequest('off_force');
+                            setTimeout(async () => {
+                                await sendRequest('on');
+                                btn.disabled = false;
+                            }, 3000);
+                        } else {
+                            const result = await sendRequest(action);
+                            btn.disabled = false;
+                            if (action === 'status') {
+                                // 状态查询单独处理
+                                if (result.status === 0) {
+                                    const data = result.data;
+                                    const statusText = `${langMap[currentLang][data.online ? 'online' : 'offline']} | ${langMap[currentLang][data.power]} `;
+                                    showStatus(statusText, 'success');
+                                } else {
+                                    showStatus(langMap[currentLang].fail, 'fail');
+                                }
+                            } else {
+                                // 其他操作
+                                showStatus(result.status === 0 ? langMap[currentLang].success : langMap[currentLang].fail, 
+                                          result.status === 0 ? 'success' : 'fail');
+                            }
+                        }
+                    } catch (error) {
+                        btn.disabled = false;
+                        showStatus('网络错误', 'fail');
+                    }
+                });
+            });
+        }
+
+        // 发送请求
+        async function sendRequest(action) {
+            const url = `https://open.iot.vlinkc.com/device/control?action=${action}&token=${token}`;
+            try {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                const data = await response.json();
+                
+                // 更新最后刷新时间
+                const now = new Date().toLocaleTimeString();
+                refreshInfo.textContent = langMap[currentLang].autoRefresh + now;
+                
+                return data;
+            } catch (error) {
+                console.error('请求失败:', error);
+                throw error;
+            }
+        }
+
+        // 手动查询状态
+        function checkStatus() {
+            sendRequest('status').then(result => {
+                if (result.status === 0) {
+                    const data = result.data;
+                    const statusText = `${langMap[currentLang][data.online ? 'online' : 'offline']} | ${langMap[currentLang][data.power]} `;
+                    showStatus(statusText, 'success');
+                } else {
+                    showStatus(langMap[currentLang].fail, 'fail');
+                }
+            }).catch(() => {
+                showStatus('网络错误', 'fail');
+            });
+        }
+
+        // 显示状态信息
+        function showStatus(text, type) {
+            statusDisplay.textContent = text;
+            statusDisplay.style.borderLeftColor = type === 'success' ? '#00c853' : '#ff3d00';
+        }
+
+        // 启动自动刷新
+        function startAutoRefresh() {
+            if (refreshTimer) clearInterval(refreshTimer);
+            refreshTimer = setInterval(checkStatus, refreshInterval);
+        }
+
+        // 初始化执行
+        init();
+    </script>
+</body>
+</html>
