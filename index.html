@@ -41,6 +41,39 @@
             background: #007acc;
             border-color: #007acc;
         }
+        /* 新增开关样式 */
+        .switch-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+        }
+        .switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #444;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .switch.active {
+            background: #00c853;
+        }
+        .switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 26px;
+            height: 26px;
+            background: #fff;
+            border-radius: 50%;
+            transition: left 0.3s;
+        }
+        .switch.active::after {
+            left: 32px;
+        }
         .token-box, .encrypt-box, .decrypt-box {
             display: flex;
             gap: 10px;
@@ -129,9 +162,11 @@
                 flex-direction: column;
                 align-items: stretch;
             }
+            .switch-box {
+                justify-content: space-between;
+            }
         }
     </style>
-    <!-- 引入AES加密解密库 -->
     <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.min.js"></script>
 </head>
 <body>
@@ -141,6 +176,12 @@
             <button class="lang-btn active" data-lang="zh">中文</button>
             <button class="lang-btn" data-lang="en">English</button>
             <button class="lang-btn" data-lang="jp">日本語</button>
+        </div>
+
+        <!-- 新增：直连API开关 -->
+        <div class="switch-box">
+            <span id="switch-text">直连API(新开标签页，绕过CORS)：关闭</span>
+            <div class="switch" id="api-switch"></div>
         </div>
 
         <!-- AES加密区域 -->
@@ -233,7 +274,10 @@
                 emptyEncryptToken: '请输入原始Token',
                 emptyEncryptPassword: '请输入加密密码',
                 copySuccess: '复制成功',
-                copyFail: '复制失败，请手动复制'
+                copyFail: '复制失败，请手动复制',
+                switchOff: '直连API(新开标签页)：关闭',
+                switchOn: '直连API(新开标签页)：开启',
+                openNewTab: '已新开标签页访问API'
             },
             en: {
                 placeholder: 'Please enter Token',
@@ -272,7 +316,10 @@
                 emptyEncryptToken: 'Please enter original Token',
                 emptyEncryptPassword: 'Please enter encryption password',
                 copySuccess: 'Copy successful',
-                copyFail: 'Copy failed, please copy manually'
+                copyFail: 'Copy failed, please copy manually',
+                switchOff: 'Direct API(New Tab)：Off',
+                switchOn: 'Direct API(New Tab)：On',
+                openNewTab: 'Opened new tab to access API'
             },
             jp: {
                 placeholder: 'Tokenを入力してください',
@@ -311,7 +358,10 @@
                 emptyEncryptToken: 'オリジナルTokenを入力してください',
                 emptyEncryptPassword: '暗号化パスワードを入力してください',
                 copySuccess: 'コピーに成功しました',
-                copyFail: 'コピーに失敗しました、手動でコピーしてください'
+                copyFail: 'コピーに失敗しました、手動でコピーしてください',
+                switchOff: '直接API(新規タブ)：オフ',
+                switchOn: '直接API(新規タブ)：オン',
+                openNewTab: '新規タブを開いてAPIにアクセスしました'
             }
         };
 
@@ -320,6 +370,7 @@
         let token = localStorage.getItem('deviceToken') || '1145141919810';
         const refreshInterval = 30000; // 30秒自动刷新
         let refreshTimer = null;
+        let isDirectApi = false; // 新增：直连API开关状态，默认关闭
 
         // DOM元素
         const tokenInput = document.getElementById('token-input');
@@ -338,6 +389,9 @@
         const encryptedTokenInput = document.getElementById('encrypted-token');
         const decryptPasswordInput = document.getElementById('decrypt-password');
         const decryptBtn = document.getElementById('decrypt-btn');
+        // 新增：直连API开关元素
+        const apiSwitch = document.getElementById('api-switch');
+        const switchText = document.getElementById('switch-text');
 
         // 初始化
         function init() {
@@ -376,6 +430,8 @@
                 const action = btn.dataset.action;
                 btn.textContent = lang[action];
             });
+            // 新增：更新开关文字
+            switchText.textContent = isDirectApi ? lang.switchOn : lang.switchOff;
             // 更新状态区域
             refreshInfo.textContent = lang.autoRefresh + '--';
             if (statusDisplay.textContent.includes('等待查询设备状态') || 
@@ -385,13 +441,11 @@
             }
         }
 
-        // AES加密函数（与解密使用相同的配置）
+        // AES加密函数
         function aesEncrypt(plainText, password) {
             try {
-                // 使用和解密一致的配置，确保加密解密互通
                 const key = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password).toString());
                 const iv = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password + 'iv').toString().substr(0, 16));
-                
                 const encrypt = CryptoJS.AES.encrypt(plainText, key, {
                     iv: iv,
                     mode: CryptoJS.mode.CBC,
@@ -409,7 +463,6 @@
             try {
                 const key = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password).toString());
                 const iv = CryptoJS.enc.Utf8.parse(CryptoJS.MD5(password + 'iv').toString().substr(0, 16));
-                
                 const decrypt = CryptoJS.AES.decrypt(encryptedStr, key, {
                     iv: iv,
                     mode: CryptoJS.mode.CBC,
@@ -428,7 +481,6 @@
                 navigator.clipboard.writeText(text);
                 return true;
             } catch (e) {
-                // 降级方案
                 const textArea = document.createElement('textarea');
                 textArea.value = text;
                 document.body.appendChild(textArea);
@@ -439,152 +491,11 @@
             }
         }
 
-        // 绑定事件
-        function bindEvents() {
-            // 语言切换
-            langBtns.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    langBtns.forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    currentLang = btn.dataset.lang;
-                    updateLangUI();
-                });
-            });
-
-            // 保存Token
-            saveTokenBtn.addEventListener('click', () => {
-                const newToken = tokenInput.value.trim();
-                if (newToken) {
-                    token = newToken;
-                    localStorage.setItem('deviceToken', token);
-                    showStatus(langMap[currentLang].tokenSaved, 'success');
-                }
-            });
-
-            // 加密Token按钮点击
-            encryptBtn.addEventListener('click', () => {
-                const plainToken = encryptTokenInput.value.trim();
-                const password = encryptPasswordInput.value.trim();
-                const lang = langMap[currentLang];
-
-                // 验证输入
-                if (!plainToken) {
-                    showStatus(lang.emptyEncryptToken, 'fail');
-                    return;
-                }
-                if (!password) {
-                    showStatus(lang.emptyEncryptPassword, 'fail');
-                    return;
-                }
-
-                // 执行加密
-                const encryptedToken = aesEncrypt(plainToken, password);
-                if (encryptedToken) {
-                    encryptResultInput.value = encryptedToken;
-                    showStatus(lang.encryptSuccess, 'success');
-                    // 清空密码输入框
-                    encryptPasswordInput.value = '';
-                } else {
-                    showStatus(lang.encryptFail, 'fail');
-                }
-            });
-
-            // 复制加密结果
-            copyBtn.addEventListener('click', () => {
-                const result = encryptResultInput.value.trim();
-                const lang = langMap[currentLang];
-                if (!result) {
-                    showStatus(lang.emptyEncryptToken, 'fail');
-                    return;
-                }
-                const success = copyToClipboard(result);
-                showStatus(success ? lang.copySuccess : lang.copyFail, success ? 'success' : 'fail');
-            });
-
-            // 点击加密结果框也能复制
-            encryptResultInput.addEventListener('click', () => {
-                const result = encryptResultInput.value.trim();
-                const lang = langMap[currentLang];
-                if (result) {
-                    const success = copyToClipboard(result);
-                    showStatus(success ? lang.copySuccess : lang.copyFail, success ? 'success' : 'fail');
-                }
-            });
-
-            // 解密Token按钮点击
-            decryptBtn.addEventListener('click', () => {
-                const encryptedStr = encryptedTokenInput.value.trim();
-                const password = decryptPasswordInput.value.trim();
-                const lang = langMap[currentLang];
-
-                // 验证输入
-                if (!encryptedStr || encryptedStr === '000') {
-                    showStatus(lang.emptyEncrypted, 'fail');
-                    return;
-                }
-                if (!password) {
-                    showStatus(lang.emptyPassword, 'fail');
-                    return;
-                }
-
-                // 执行解密
-                const decryptedToken = aesDecrypt(encryptedStr, password);
-                if (decryptedToken) {
-                    // 解密成功，自动填入并保存
-                    tokenInput.value = decryptedToken;
-                    token = decryptedToken;
-                    localStorage.setItem('deviceToken', token);
-                    showStatus(lang.decryptSuccess, 'success');
-                    // 清空密码输入框
-                    decryptPasswordInput.value = '';
-                } else {
-                    showStatus(lang.decryptFail, 'fail');
-                }
-            });
-
-            // 控制按钮点击
-            controlBtns.forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    const action = btn.dataset.action;
-                    if (!token) {
-                        showStatus(langMap[currentLang].noToken, 'fail');
-                        return;
-                    }
-                    
-                    // 禁用按钮防止重复点击
-                    btn.disabled = true;
-                    try {
-                        if (action === 'reset') {
-                            // 重启：先强制关机，延迟3秒再开机
-                            await sendRequest('off_force');
-                            setTimeout(async () => {
-                                await sendRequest('on');
-                                btn.disabled = false;
-                            }, 3000);
-                        } else {
-                            const result = await sendRequest(action);
-                            btn.disabled = false;
-                            if (action === 'status') {
-                                // 状态查询单独处理
-                                if (result.status === 0) {
-                                    const data = result.data;
-                                    const statusText = `${langMap[currentLang][data.online ? 'online' : 'offline']} | ${langMap[currentLang][data.power === 'on' ? 'powerOn' : 'powerOff']} `;
-                                    showStatus(statusText, 'success');
-                                } else {
-                                    showStatus(langMap[currentLang].fail, 'fail');
-                                }
-                            } else {
-                                // 其他操作
-                                showStatus(result.status === 0 ? langMap[currentLang].success : langMap[currentLang].fail, 
-                                          result.status === 0 ? 'success' : 'fail');
-                            }
-                        }
-                    } catch (error) {
-                        btn.disabled = false;
-                        showStatus('网络错误', 'fail');
-                    }
-                });
-            });
+        // 新增：生成API链接并新开标签页
+        function openApiNewTab(action) {
+            const apiUrl = `https://open.iot.vlinkc.com/device/control?action=${action}&token=${token}`;
+            window.open(apiUrl, '_blank'); // 新开空白标签页
+            showStatus(langMap[currentLang].openNewTab, 'success');
         }
 
         // 发送请求
@@ -596,11 +507,9 @@
                     mode: 'cors'
                 });
                 const data = await response.json();
-                
                 // 更新最后刷新时间
                 const now = new Date().toLocaleTimeString();
                 refreshInfo.textContent = langMap[currentLang].autoRefresh + now;
-                
                 return data;
             } catch (error) {
                 console.error('请求失败:', error);
@@ -610,6 +519,7 @@
 
         // 手动查询状态
         function checkStatus() {
+            // 若开启直连API，自动刷新仍用原AJAX（也可注释掉关闭自动刷新）
             sendRequest('status').then(result => {
                 if (result.status === 0) {
                     const data = result.data;
@@ -633,6 +543,158 @@
         function startAutoRefresh() {
             if (refreshTimer) clearInterval(refreshTimer);
             refreshTimer = setInterval(checkStatus, refreshInterval);
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 语言切换
+            langBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    langBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentLang = btn.dataset.lang;
+                    updateLangUI();
+                });
+            });
+
+            // 新增：直连API开关切换
+            apiSwitch.addEventListener('click', () => {
+                isDirectApi = !isDirectApi;
+                apiSwitch.classList.toggle('active', isDirectApi);
+                updateLangUI(); // 同步更新开关文字
+            });
+
+            // 保存Token
+            saveTokenBtn.addEventListener('click', () => {
+                const newToken = tokenInput.value.trim();
+                if (newToken) {
+                    token = newToken;
+                    localStorage.setItem('deviceToken', token);
+                    showStatus(langMap[currentLang].tokenSaved, 'success');
+                }
+            });
+
+            // 加密Token按钮点击
+            encryptBtn.addEventListener('click', () => {
+                const plainToken = encryptTokenInput.value.trim();
+                const password = encryptPasswordInput.value.trim();
+                const lang = langMap[currentLang];
+                if (!plainToken) {
+                    showStatus(lang.emptyEncryptToken, 'fail');
+                    return;
+                }
+                if (!password) {
+                    showStatus(lang.emptyEncryptPassword, 'fail');
+                    return;
+                }
+                const encryptedToken = aesEncrypt(plainToken, password);
+                if (encryptedToken) {
+                    encryptResultInput.value = encryptedToken;
+                    showStatus(lang.encryptSuccess, 'success');
+                    encryptPasswordInput.value = '';
+                } else {
+                    showStatus(lang.encryptFail, 'fail');
+                }
+            });
+
+            // 复制加密结果
+            copyBtn.addEventListener('click', () => {
+                const result = encryptResultInput.value.trim();
+                const lang = langMap[currentLang];
+                if (!result) {
+                    showStatus(lang.emptyEncryptToken, 'fail');
+                    return;
+                }
+                const success = copyToClipboard(result);
+                showStatus(success ? lang.copySuccess : lang.copyFail, success ? 'success' : 'fail');
+            });
+            encryptResultInput.addEventListener('click', () => {
+                const result = encryptResultInput.value.trim();
+                const lang = langMap[currentLang];
+                if (result) {
+                    const success = copyToClipboard(result);
+                    showStatus(success ? lang.copySuccess : lang.copyFail, success ? 'success' : 'fail');
+                }
+            });
+
+            // 解密Token按钮点击
+            decryptBtn.addEventListener('click', () => {
+                const encryptedStr = encryptedTokenInput.value.trim();
+                const password = decryptPasswordInput.value.trim();
+                const lang = langMap[currentLang];
+                if (!encryptedStr || encryptedStr === '000') {
+                    showStatus(lang.emptyEncrypted, 'fail');
+                    return;
+                }
+                if (!password) {
+                    showStatus(lang.emptyPassword, 'fail');
+                    return;
+                }
+                const decryptedToken = aesDecrypt(encryptedStr, password);
+                if (decryptedToken) {
+                    tokenInput.value = decryptedToken;
+                    token = decryptedToken;
+                    localStorage.setItem('deviceToken', token);
+                    showStatus(lang.decryptSuccess, 'success');
+                    decryptPasswordInput.value = '';
+                } else {
+                    showStatus(lang.decryptFail, 'fail');
+                }
+            });
+
+            // 控制按钮点击 - 核心修改：判断直连API开关
+            controlBtns.forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const action = btn.dataset.action;
+                    if (!token) {
+                        showStatus(langMap[currentLang].noToken, 'fail');
+                        return;
+                    }
+                    
+                    // 若开启直连API，直接新开标签页，跳过AJAX
+                    if (isDirectApi) {
+                        // 重启特殊处理：先开强制关机标签页，3秒后开开机标签页
+                        if (action === 'reset') {
+                            openApiNewTab('off_force');
+                            setTimeout(() => openApiNewTab('on'), 3000);
+                        } else {
+                            openApiNewTab(action);
+                        }
+                        return;
+                    }
+
+                    // 未开启直连，执行原有AJAX逻辑
+                    btn.disabled = true;
+                    try {
+                        if (action === 'reset') {
+                            await sendRequest('off_force');
+                            setTimeout(async () => {
+                                await sendRequest('on');
+                                btn.disabled = false;
+                                showStatus(langMap[currentLang].success, 'success');
+                            }, 3000);
+                        } else {
+                            const result = await sendRequest(action);
+                            btn.disabled = false;
+                            if (action === 'status') {
+                                if (result.status === 0) {
+                                    const data = result.data;
+                                    const statusText = `${langMap[currentLang][data.online ? 'online' : 'offline']} | ${langMap[currentLang][data.power === 'on' ? 'powerOn' : 'powerOff']} `;
+                                    showStatus(statusText, 'success');
+                                } else {
+                                    showStatus(langMap[currentLang].fail, 'fail');
+                                }
+                            } else {
+                                showStatus(result.status === 0 ? langMap[currentLang].success : langMap[currentLang].fail, 
+                                          result.status === 0 ? 'success' : 'fail');
+                            }
+                        }
+                    } catch (error) {
+                        btn.disabled = false;
+                        showStatus('网络错误', 'fail');
+                    }
+                });
+            });
         }
 
         // 初始化执行
