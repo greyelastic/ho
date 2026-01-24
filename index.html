@@ -211,7 +211,7 @@
         <!-- Token输入 -->
         <div class="token-box">
             <input type="text" id="token-input" placeholder="请输入Token">
-            <button class="save-btn" id="save-token">保存Token</button>
+            <!-- <button class="save-btn" id="save-token">保存Token</button> -->
         </div>
 
         <!-- 控制按钮 -->
@@ -239,7 +239,7 @@
         const langMap = {
             zh: {
                 placeholder: '请输入Token',
-                saveToken: '保存Token',
+                //saveToken: '保存Token',
                 encryptedToken: '加密的Token',
                 decryptPassword: '解密密码',
                 decryptBtn: '解密Token',
@@ -263,9 +263,9 @@
                 powerOff: '关机',
                 success: '操作成功',
                 fail: '操作失败',
-                tokenSaved: 'Token已保存',
+                //tokenSaved: 'Token已保存',
                 noToken: '请先输入并保存Token',
-                decryptSuccess: '解密成功，Token已自动填入并保存',
+                decryptSuccess: '解密成功，Token已自动填入',
                 decryptFail: '解密失败，请检查密码或加密字符串',
                 emptyEncrypted: '请输入加密的Token',
                 emptyPassword: '请输入解密密码',
@@ -281,7 +281,7 @@
             },
             en: {
                 placeholder: 'Please enter Token',
-                saveToken: 'Save Token',
+                //saveToken: 'Save Token',
                 encryptedToken: 'Encrypted Token',
                 decryptPassword: 'Decryption Password',
                 decryptBtn: 'Decrypt Token',
@@ -305,9 +305,9 @@
                 powerOff: 'Power Off',
                 success: 'Operation successful',
                 fail: 'Operation failed',
-                tokenSaved: 'Token saved',
+                //tokenSaved: 'Token saved',
                 noToken: 'Please enter and save Token first',
-                decryptSuccess: 'Decryption successful, Token auto-filled and saved',
+                decryptSuccess: 'Decryption successful, Token auto-filled',
                 decryptFail: 'Decryption failed, check password or encrypted string',
                 emptyEncrypted: 'Please enter encrypted Token',
                 emptyPassword: 'Please enter decryption password',
@@ -323,7 +323,7 @@
             },
             jp: {
                 placeholder: 'Tokenを入力してください',
-                saveToken: 'Tokenを保存',
+                //saveToken: 'Tokenを保存',
                 encryptedToken: '暗号化されたToken',
                 decryptPassword: '復号パスワード',
                 decryptBtn: 'Tokenを復号',
@@ -347,9 +347,9 @@
                 powerOff: '電源オフ',
                 success: '操作に成功しました',
                 fail: '操作に失敗しました',
-                tokenSaved: 'Tokenが保存されました',
+                //tokenSaved: 'Tokenが保存されました',
                 noToken: 'まずTokenを入力して保存してください',
-                decryptSuccess: '復号に成功しました、Tokenは自動的に入力され保存されました',
+                decryptSuccess: '復号に成功しました、Tokenは自動的に入力されました',
                 decryptFail: '復号に失敗しました、パスワードまたは暗号化文字列の確認してください',
                 emptyEncrypted: '暗号化されたTokenを入力してください',
                 emptyPassword: '復号パスワードを入力してください',
@@ -374,7 +374,7 @@
 
         // DOM元素
         const tokenInput = document.getElementById('token-input');
-        const saveTokenBtn = document.getElementById('save-token');
+        //const saveTokenBtn = document.getElementById('save-token');
         const statusDisplay = document.getElementById('status-display');
         const refreshInfo = document.getElementById('refresh-info');
         const langBtns = document.querySelectorAll('.lang-btn');
@@ -413,7 +413,7 @@
             const lang = langMap[currentLang];
             // 更新通用文本
             tokenInput.placeholder = lang.placeholder;
-            saveTokenBtn.textContent = lang.saveToken;
+            //saveTokenBtn.textContent = lang.saveToken;
             // 更新加密区域语言
             encryptTokenInput.placeholder = lang.encryptToken;
             encryptPasswordInput.placeholder = lang.encryptPassword;
@@ -566,14 +566,14 @@
             });
 
             // 保存Token
-            saveTokenBtn.addEventListener('click', () => {
-                const newToken = tokenInput.value.trim();
-                if (newToken) {
-                    token = newToken;
-                    localStorage.setItem('deviceToken', token);
-                    showStatus(langMap[currentLang].tokenSaved, 'success');
-                }
-            });
+            // saveTokenBtn.addEventListener('click', () => {
+            //     const newToken = tokenInput.value.trim();
+            //     if (newToken) {
+            //         token = newToken;
+            //         localStorage.setItem('deviceToken', token);
+            //         showStatus(langMap[currentLang].tokenSaved, 'success');
+            //     }
+            // });
 
             // 加密Token按钮点击
             encryptBtn.addEventListener('click', () => {
@@ -635,7 +635,7 @@
                 if (decryptedToken) {
                     tokenInput.value = decryptedToken;
                     token = decryptedToken;
-                    localStorage.setItem('deviceToken', token);
+                    //localStorage.setItem('deviceToken', token);
                     showStatus(lang.decryptSuccess, 'success');
                     decryptPasswordInput.value = '';
                 } else {
